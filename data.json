@@ -1,0 +1,18 @@
+[
+    {
+        "date": "2026-02-11",
+        "employe": "test",
+        "client": "test",
+        "raison": "Menu",
+        "montant": "5",
+        "type": "out"
+    },
+    {
+        "date": "2026-02-11",
+        "employe": "test",
+        "client": "test",
+        "raison": "test",
+        "montant": "15",
+        "type": "in"
+    }
+]

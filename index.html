@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compta BurgerShot - JSON</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <style>
+        :root {
+            --orange: #ff9f43;
+            --dark: #1e1e1e;
+            --darker: #121212;
+            --light: #ecf0f1;
+            --green: #2ecc71;
+            --red: #e74c3c;
+        }
+        body { font-family: sans-serif; background: var(--darker); color: var(--light); margin: 0; padding: 20px; }
+        
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        h1 { color: var(--orange); text-transform: uppercase; letter-spacing: 2px; margin: 0; }
+        .btn-export { background: var(--green); color: black; border: none; padding: 10px 20px; font-weight: bold; cursor: pointer; border-radius: 4px; }
+        .btn-export:hover { background: #27ae60; }
+
+        .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-bottom: 30px; }
+        .card { background: var(--dark); padding: 20px; border-radius: 8px; text-align: center; border-bottom: 4px solid var(--orange); }
+        .card h3 { margin: 0; color: #7f8c8d; font-size: 14px; }
+        .card .val { font-size: 32px; font-weight: bold; margin-top: 10px; }
+        .green { color: var(--green); border-color: var(--green); }
+        .red { color: var(--red); border-color: var(--red); }
+
+        /* Formulaire ajusté pour 6 colonnes */
+        .form-box { background: var(--dark); padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #333; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr 100px; gap: 10px; align-items: end; }
+        label { display: block; color: var(--orange); font-size: 12px; margin-bottom: 5px; }
+        input, select { width: 100%; padding: 10px; background: var(--darker); border: 1px solid #444; color: white; border-radius: 4px; box-sizing: border-box; }
+        button.add { background: var(--orange); color: black; border: none; padding: 10px; font-weight: bold; cursor: pointer; border-radius: 4px; height: 38px; }
+        button.add:hover { background: #e67e22; }
+
+        table { width: 100%; border-collapse: collapse; background: var(--dark); border-radius: 8px; overflow: hidden; }
+        th { background: #2c3e50; color: var(--orange); padding: 15px; text-align: left; }
+        td { padding: 12px 15px; border-bottom: 1px solid #333; }
+        tr:hover { background: #252525; }
+        
+        .badge { padding: 4px 8px; border-radius: 4px; font-size: 11px; text-transform: uppercase; font-weight: bold; }
+        .badge-in { background: rgba(46, 204, 113, 0.2); color: var(--green); }
+        .badge-out { background: rgba(231, 76, 60, 0.2); color: var(--red); }
+        
+        .btn-del { background: none; border: none; color: #555; cursor: pointer; transition: 0.3s; }
+        .btn-del:hover { color: var(--red); }
+
+        /* Responsive */
+        @media (max-width: 1000px) {
+            .form-grid { grid-template-columns: 1fr 1fr; }
+            .form-grid button { grid-column: span 2; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1><i class="fas fa-hamburger"></i> Compta BurgerShot</h1>
+        <button class="btn-export" onclick="exportToExcel()"><i class="fas fa-download"></i> Exporter Excel</button>
+    </div>
+
+    <!-- STATS -->
+    <div class="stats">
+        <div class="card green">
+            <h3>RECETTES</h3>
+            <div class="val" id="totalRecettes">$ 0</div>
+        </div>
+        <div class="card red">
+            <h3>DÉPENSES</h3>
+            <div class="val" id="totalDepenses">$ 0</div>
+        </div>
+        <div class="card">
+            <h3>BÉNÉFICE NET</h3>
+            <div class="val" id="solde">$ 0</div>
+        </div>
+    </div>
+
+    <!-- AJOUT RAPIDE -->
+    <div class="form-box">
+        <form id="addForm" class="form-grid">
+            <div>
+                <label>Date</label>
+                <input type="date" id="date" required>
+            </div>
+            <div>
+                <label>Employé</label>
+                <input type="text" id="employe" placeholder="Nom Employé" required>
+            </div>
+            <div>
+                <label>Client</label>
+                <input type="text" id="client" placeholder="Nom Client" required>
+            </div>
+            <div>
+                <label>Raison / Libellé</label>
+                <input type="text" id="raison" placeholder="Ex: Menu XL..." required>
+            </div>
+            <div>
+                <label>Montant ($)</label>
+                <input type="number" id="montant" placeholder="0" required>
+            </div>
+            <div>
+                <label>Type</label>
+                <select id="type">
+                    <option value="in">Recette</option>
+                    <option value="out">Dépense</option>
+                </select>
+            </div>
+            <button type="submit" class="add"><i class="fas fa-plus"></i></button>
+        </form>
+    </div>
+
+    <!-- TABLEAU -->
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Employé</th>
+                <th>Client</th>
+                <th>Raison</th>
+                <th>Montant</th>
+                <th>Type</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="tbody">
+            <!-- JS va remplir ici -->
+        </tbody>
+    </table>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
+
+<script>
+    document.getElementById('date').valueAsDate = new Date();
+
+    function formatDateFR(dateStr) {
+        if (!dateStr) return '';
+        const [year, month, day] = dateStr.split('-');
+        return `${day}/${month}/${year}`;
+    }
+
+    async function loadData() {
+        try {
+            const res = await fetch('api.php');
+            const data = await res.json();
+            
+            const tbody = document.getElementById('tbody');
+            tbody.innerHTML = '';
+
+            let recette = 0;
+            let depense = 0;
+
+            if (!Array.isArray(data)) return;
+
+            data.forEach((row, index) => {
+                let amount = parseFloat(row.montant);
+                
+                if (row.type === 'out') depense += amount;
+                else recette += amount;
+
+                let html = `
+                    <tr>
+                        <td>${formatDateFR(row.date)}</td>
+                        <td style="color:var(--orange)">${row.employe}</td>
+                        <td style="color:#aaa">${row.client || '-'}</td>
+                        <td>${row.raison}</td>
+                        <td style="font-weight:bold; color:${row.type === 'out' ? 'var(--red)' : 'var(--green)'}">
+                            ${amount.toLocaleString()} $
+                        </td>
+                        <td>
+                            <span class="badge ${row.type === 'out' ? 'badge-out' : 'badge-in'}">
+                                ${row.type === 'out' ? 'Dépense' : 'Recette'}
+                            </span>
+                        </td>
+                        <td>
+                            <button class="btn-del" onclick="deleteLine(${index})"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `;
+                tbody.innerHTML += html;
+            });
+
+            document.getElementById('totalRecettes').innerText = `$ ${recette.toLocaleString()}`;
+            document.getElementById('totalDepenses').innerText = `$ ${depense.toLocaleString()}`;
+            
+            let total = recette - depense;
+            let soldeEl = document.getElementById('solde');
+            soldeEl.innerText = `$ ${total.toLocaleString()}`;
+            soldeEl.style.color = total >= 0 ? 'var(--green)' : 'var(--red)';
+        } catch (error) {
+            console.error("Erreur:", error);
+        }
+    }
+
+    // AJOUTER (Envoi avec Client)
+    document.getElementById('addForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        
+        const data = {
+            date: document.getElementById('date').value,
+            employe: document.getElementById('employe').value,
+            client: document.getElementById('client').value,
+            raison: document.getElementById('raison').value,
+            montant: document.getElementById('montant').value,
+            type: document.getElementById('type').value
+        };
+
+        await fetch('api.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        });
+
+        document.getElementById('addForm').reset();
+        document.getElementById('date').valueAsDate = new Date();
+        loadData();
+    });
+
+    // SUPPRIMER
+    async function deleteLine(index) {
+        if(!confirm("Supprimer cette ligne ? (Cela enverra une alerte Discord)")) return;
+
+        await fetch('api.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ action: 'delete', index: index })
+        });
+        loadData();
+    }
+
+    // EXPORT EXCEL (Avec colonne Client)
+    async function exportToExcel() {
+        if (typeof XLSX === 'undefined') {
+            alert("Erreur: XLSX non chargé");
+            return;
+        }
+
+        const res = await fetch('api.php');
+        const data = await res.json();
+
+        if (!data || data.length === 0) {
+            alert("Aucune donnée à exporter !");
+            return;
+        }
+
+        const wb = XLSX.utils.book_new();
+
+        // En-têtes conformes à ta demande
+        let rows = [['Date', 'Achat', 'Vente', 'Employé', 'Client', 'Descriptifs', 'Montant', 'À PAYER']];
+        
+        data.forEach(row => {
+            const isExpense = row.type === 'out';
+            rows.push([
+                formatDateFR(row.date),
+                isExpense ? parseFloat(row.montant) : '',  // Col Achat
+                !isExpense ? parseFloat(row.montant) : '', // Col Vente
+                row.employe,
+                row.client,
+                row.raison,
+                parseFloat(row.montant),
+                ''
+            ]);
+        });
+
+        // Totaux
+        let recette = 0, depense = 0;
+        data.forEach(row => {
+            if (row.type === 'out') depense += parseFloat(row.montant);
+            else recette += parseFloat(row.montant);
+        });
+
+        rows.push([]);
+        rows.push(['', '', '', '', '', 'TOTAUX', '', '']);
+        rows.push(['', '', '', '', '', 'Recettes', recette, '']);
+        rows.push(['', '', '', '', '', 'Dépenses', depense, '']);
+        rows.push(['', '', '', '', '', 'Bénéfice', recette - depense, '']);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        
+        // Largeurs colonnes
+        ws['!cols'] = [
+            { wch: 12 }, { wch: 12 }, { wch: 12 }, 
+            { wch: 15 }, { wch: 15 }, { wch: 30 }, 
+            { wch: 12 }, { wch: 12 }
+        ];
+
+        XLSX.utils.book_append_sheet(wb, ws, 'Transactions');
+
+        const today = new Date();
+        const dateStr = today.toLocaleDateString('fr-FR').replace(/\//g, '-');
+        XLSX.writeFile(wb, `BurgerShot_${dateStr}.xlsx`);
+    }
+
+    loadData();
+</script>
+
+</body>
+</html>
